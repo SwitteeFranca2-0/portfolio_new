@@ -32,6 +32,12 @@ const BG_OPTIONS = [
     desc: 'Scroll-reactive particle cloud with floating geometry and atmospheric colour shifts',
     preview: '✦ ✦ ✦',
   },
+  {
+    value: 'space',
+    label: 'Deep Space',
+    desc: 'Layered starfield that drifts with scroll and shifts with the mouse, with dim planets passing as you move down the page',
+    preview: '🪐 ✦',
+  },
 ]
 
 export default function BioForm({ bio }: { bio: Bio | null }) {

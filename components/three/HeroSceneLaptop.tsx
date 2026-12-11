@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
+import { frameLimiter, ease, scrollProgress, RENDERER_OPTS, pixelRatio } from '@/lib/sceneLoop'
 
 // ── Math helpers ──────────────────────────────────────────────────────────────
 function lerp(a: number, b: number, t: number) { return a + (b - a) * t }
@@ -14,7 +15,7 @@ function lerpColor(ca: number, cb: number, t: number) {
   return new THREE.Color(lerp(a.r,b.r,t), lerp(a.g,b.g,t), lerp(a.b,b.b,t))
 }
 function getScroll() {
-  return clamp(window.scrollY / Math.max(document.body.scrollHeight - window.innerHeight, 1), 0, 1)
+  return scrollProgress()
 }
 
 // 1️⃣  SPRING EASING — elastic overshoot, settles back, feels physical
@@ -145,8 +146,8 @@ export default function HeroScene() {
     const canvas = canvasRef.current
     if (!canvas) return
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, ...RENDERER_OPTS })
+    renderer.setPixelRatio(pixelRatio())
     renderer.setSize(canvas.offsetWidth, canvas.offsetHeight)
     renderer.setClearColor(0x060608, 1)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -309,17 +310,21 @@ export default function HeroScene() {
     let bootStarted = false
 
     let time=0, rafId: number
-    const animate = () => {
-      rafId = requestAnimationFrame(animate)
-      time += .007
+    const limit = frameLimiter(30)
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const animate = (now: number) => {
+      if (!reduce) rafId = requestAnimationFrame(animate)
+      const k = reduce ? 1 : limit(now)
+      if (!k) return
+      time += .007 * k
 
       const scroll = getScroll()
 
       // ── Mouse smooth ──────────────────────────────────────────────────────
-      tX  += (mX - tX)  * .04
-      tY  += (mY - tY)  * .04
-      ltX += (mY * .28 - ltX) * .06
-      ltY += (mX * .38 - ltY) * .06
+      tX  += (mX - tX)  * ease(.04, k)
+      tY  += (mY - tY)  * ease(.04, k)
+      ltX += (mY * .28 - ltX) * ease(.06, k)
+      ltY += (mX * .38 - ltY) * ease(.06, k)
       const heroTilt = 1 - smoothstep(0, .38, scroll)
 
       // ── Idle float ────────────────────────────────────────────────────────
@@ -406,12 +411,12 @@ export default function HeroScene() {
 
       // Camera
       camera.position.x = tX * 1.5
-      camera.position.y += (tY * 1.2 + (spinT > 0 ? 3.5 : 1.5) - camera.position.y) * .05
+      camera.position.y += (tY * 1.2 + (spinT > 0 ? 3.5 : 1.5) - camera.position.y) * ease(.05, k)
       camera.lookAt(0, 1, 0)
 
       renderer.render(scene, camera)
     }
-    animate()
+    rafId = requestAnimationFrame(animate)
 
     const onResize = () => {
       const w=canvas.offsetWidth,h=canvas.offsetHeight

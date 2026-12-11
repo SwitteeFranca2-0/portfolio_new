@@ -20,7 +20,7 @@ model Bio {
   responseTime    String
   photoUrl        String?
   resumeUrl       String?
-  backgroundStyle String  @default("laptop")   // "laptop" | "particles"
+  backgroundStyle String  @default("laptop")   // "laptop" | "particles" | "space"
   demoMode        Boolean @default(false)
 }
 

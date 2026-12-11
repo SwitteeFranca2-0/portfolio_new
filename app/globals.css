@@ -15,13 +15,11 @@
 }
 
 /* ── BASE ── */
-html { scroll-behavior: smooth; }
 body {
   background: var(--bg);
   color: var(--fg);
   font-family: 'DM Sans', sans-serif;
   overflow-x: hidden;
-  cursor: none;
   min-height: 100vh;
   display: flex;
   flex-direction: column;

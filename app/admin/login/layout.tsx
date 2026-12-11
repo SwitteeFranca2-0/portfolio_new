@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic'
 
-// Override the admin layout for the login page — no sidebar, full screen
+// The admin sidebar/topbar layout lives in app/admin/(panel)/layout.tsx, so the
+// sign-in screen renders on its own, full screen.
 export default function LoginLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }

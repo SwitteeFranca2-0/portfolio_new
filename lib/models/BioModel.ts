@@ -1,7 +1,14 @@
+import { cache } from 'react'
 import { BaseModel } from './BaseModel'
 
 export class BioModel extends BaseModel {
-  static async get() {
+  // Cached for the length of one request: the layout, its metadata and the
+  // page all ask for the bio, and each trip to the database costs ~0.3s.
+  static get() {
+    return getBioOnce()
+  }
+
+  static fetchBio() {
     return this.db.bio.findUnique({ where: { id: 1 } })
   }
 
@@ -31,3 +38,5 @@ export class BioModel extends BaseModel {
     })
   }
 }
+
+const getBioOnce = cache(() => BioModel.fetchBio())

@@ -37,6 +37,10 @@ export const authConfig: NextAuthConfig = {
       if (pathname.startsWith('/api/admin')) {
         return auth?.user ? true : Response.json({ error: 'Not authenticated' }, { status: 401 })
       }
+      // Already signed in → the login screen sends you straight to the dashboard
+      if (pathname === '/admin/login' && auth?.user) {
+        return Response.redirect(new URL('/admin', request.nextUrl))
+      }
       const isAdminRoute = pathname.startsWith('/admin') && pathname !== '/admin/login'
       if (!isAdminRoute) return true
       return !!auth?.user

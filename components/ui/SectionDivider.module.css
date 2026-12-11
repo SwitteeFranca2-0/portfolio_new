@@ -1,0 +1,8 @@
+/* opacity and --d (0–1) are set from scroll position in SectionDivider.tsx */
+.divider { position: relative; z-index: 1; display: flex; align-items: center; height: 12px; opacity: 0; will-change: opacity; }
+.line { position: relative; flex: 1; height: 1px;
+  background: linear-gradient(90deg, rgba(62,207,207,.55), rgba(123,94,167,.28) 40%, rgba(123,94,167,0) 85%); }
+.diamond { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: 50%; width: 9px; height: 9px; margin-top: -4.5px;
+  background: var(--bg); border: 1px solid var(--acc3); box-shadow: 0 0 10px rgba(62,207,207,.55);
+  transform: rotate(45deg) scale(calc(.6 + var(--d, 1) * .4)); }
+@media (min-width: 700px) { .diamond { left: max(40px, env(safe-area-inset-left, 0px)); } }

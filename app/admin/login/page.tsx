@@ -1,6 +1,5 @@
 'use client'
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { signIn } from 'next-auth/react'
 
 const s = {
@@ -35,13 +34,25 @@ const eyeOff = (
   </svg>
 )
 
+// Where to go after signing in: the admin page you were sent here from, else the dashboard
+function nextPath() {
+  const raw = new URLSearchParams(window.location.search).get('callbackUrl')
+  if (!raw) return '/admin'
+  try {
+    const u = new URL(raw, window.location.origin)
+    if (u.origin === window.location.origin && u.pathname.startsWith('/admin') && u.pathname !== '/admin/login') {
+      return u.pathname + u.search + u.hash
+    }
+  } catch { /* fall through */ }
+  return '/admin'
+}
+
 export default function AdminLoginPage() {
   const [email,    setEmail]    = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error,    setError]    = useState('')
   const [loading,  setLoading]  = useState(false)
-  const router = useRouter()
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -49,13 +60,15 @@ export default function AdminLoginPage() {
     setError('')
     try {
       const result = await signIn('credentials', { email, password, redirect: false })
-      if (!result?.ok) {
-        setError('Invalid email or password')
+      // NextAuth v5 reports a rejected password as ok:true with an `error` field
+      if (!result || result.error || !result.ok) {
+        setError(result?.error === 'CredentialsSignin' || result?.ok ? 'Invalid email or password' : 'Sign-in failed. Please try again.')
         setLoading(false)
         return
       }
-      router.push('/admin')
-      router.refresh()
+      // Full page load so the proxy sees the fresh session cookie (a client-side
+      // push + refresh can race and leave you on this page)
+      window.location.assign(nextPath())
     } catch {
       setError('Could not reach the server. Please try again.')
       setLoading(false)

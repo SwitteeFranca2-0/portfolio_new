@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
+import { frameLimiter, ease, scrollProgress, RENDERER_OPTS, pixelRatio } from '@/lib/sceneLoop'
 
 // ── Section scroll states ───────────────────────────────────────────────────
 // Each state defines the visual atmosphere for one section of the page.
@@ -40,9 +41,7 @@ function lerpColor(ca: number, cb: number, t: number): THREE.Color {
 }
 
 function getScrollState(): { stateA: SceneState; stateB: SceneState; t: number } {
-  const scrollY = window.scrollY
-  const pageH = document.body.scrollHeight - window.innerHeight
-  const progress = pageH > 0 ? Math.min(scrollY / pageH, 1) : 0
+  const progress = scrollProgress()
 
   // Divide the page into (STATES.length - 1) equal bands
   const bands = STATES.length - 1
@@ -61,8 +60,8 @@ export default function HeroSceneParticles() {
     const canvas = canvasRef.current
     if (!canvas) return
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, ...RENDERER_OPTS })
+    renderer.setPixelRatio(pixelRatio())
     renderer.setSize(canvas.offsetWidth, canvas.offsetHeight)
     renderer.setClearColor(0x060608, 1)
 
@@ -150,9 +149,13 @@ export default function HeroSceneParticles() {
     // ── Animate ──
     let t = 0, rafId: number
 
-    const animate = () => {
-      rafId = requestAnimationFrame(animate)
-      t += .008
+    const limit = frameLimiter(30)
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const animate = (now: number) => {
+      if (!reduce) rafId = requestAnimationFrame(animate)
+      const k = reduce ? 1 : limit(now)
+      if (!k) return
+      t += .008 * k
 
       // Read scroll state and lerp between scene states
       const { stateA, stateB, t: st } = getScrollState()
@@ -179,8 +182,8 @@ export default function HeroSceneParticles() {
       const geoSpd   = lerp(stateA.geoSpeed,   stateB.geoSpeed,   st)
       meshes.forEach((m, i) => {
         const d = meshData[i]
-        m.rotation.x += d.rx * geoSpd
-        m.rotation.y += d.ry * geoSpd
+        m.rotation.x += d.rx * geoSpd * k
+        m.rotation.y += d.ry * geoSpd * k
         m.position.y = d.baseY + Math.sin(t * d.floatSpeed * 80 + d.floatOffset) * .6;
         (m.material as THREE.MeshStandardMaterial).opacity = d.baseOpacity * geoAlpha
       })
@@ -197,15 +200,15 @@ export default function HeroSceneParticles() {
       pl3.position.x = Math.sin(t * .3) * 6;  pl3.position.z = Math.cos(t * .5) * 5
 
       // Mouse parallax camera
-      targetX += (mouseX - targetX) * .04
-      targetY += (mouseY - targetY) * .04
+      targetX += (mouseX - targetX) * ease(.04, k)
+      targetY += (mouseY - targetY) * ease(.04, k)
       camera.position.x = targetX * 2
       camera.position.y = targetY * 1.5
       camera.lookAt(scene.position)
 
       renderer.render(scene, camera)
     }
-    animate()
+    rafId = requestAnimationFrame(animate)
 
     const onResize = () => {
       const w = canvas.offsetWidth, h = canvas.offsetHeight

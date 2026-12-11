@@ -1,11 +1,9 @@
-import styles from './Footer.module.css'
-
-export default function Footer() {
+export default function Footer({ location, role }: { location?: string | null; role?: string | null }) {
   return (
-    <footer className={styles.footer}>
-      <p><span className={styles.dot} />Available for work · Lagos, NG</p>
+    <footer className="foot">
+      <p><span className="foot-dot" aria-hidden="true" />Available for work{location ? ` · ${location}` : ''}</p>
       <p>© {new Date().getFullYear()} Franca Uvere</p>
-      <p>Full-Stack &amp; Backend Engineer</p>
+      <p>{role || 'Full-Stack & Backend Engineer'}</p>
     </footer>
   )
 }
